@@ -433,6 +433,27 @@ i.f{background:#f7c995}i.td{background:color-mix(in srgb,var(--blue) 45%,transpa
 .q-grid .c-f li{padding:6px 10px;border-radius:999px}
 .q-grid .c-f li .fn{display:none}
 @media(max-width:1000px){.minha{order:-1}}
+.q-grid li .pz{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.zp{font-size:11.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--soft);white-space:nowrap}
+.zp b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.zp.alm{background:var(--or-tint);border-color:color-mix(in srgb,var(--or) 30%,transparent);color:var(--or-ink)}
+.q-grid li.agora{border-color:#d97706;background:color-mix(in srgb,#f59e0b 10%,var(--paper))}
+.tag.ag{flex-basis:100%;width:max-content;background:#f59e0b;color:#fff;margin-bottom:2px}
+.me-pz div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.me-pz small{display:block;margin-top:6px;color:var(--soft)}
+.pz-dia{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.pz-dia h4{margin:0 0 10px;font-size:14px;font-weight:800}.pz-dia h4 span{font-weight:500;color:var(--soft);font-size:12.5px;margin-left:6px}
+.pz-dia ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.pz-dia li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;background:var(--bg);border-radius:10px;padding:7px 10px;border-left:3px solid var(--line)}
+.pz-dia li.alm{border-left-color:var(--or)}
+.pz-dia li time{font:700 13px Inter,sans-serif;font-variant-numeric:tabular-nums;grid-row:span 2}
+.pz-dia li b{font-size:13.5px}.pz-dia li span{font-size:12px;color:var(--soft);grid-column:2}
+.pz-dia li.pass{opacity:.45}
+.pz-dia li.ag{background:color-mix(in srgb,#f59e0b 16%,var(--bg));border-left-color:#d97706}
+.pz-dia li.eu{box-shadow:inset 0 0 0 1px var(--or)}
+.q-grid li .pz{flex-direction:column;align-items:stretch}
+.q-grid .zp{display:flex;justify-content:space-between;gap:6px;white-space:normal}
+.q-grid .zp b{white-space:nowrap}
+.q-grid li .zp b{font-size:12px;font-weight:700}
 </style>
 <footer class="rod"><div class="in"><span><b>Versão 1.0</b> · regras valendo desde 30/11/2026 · aprovado por Pablo</span><span>O portal é a fonte oficial. Mensagem em grupo, print ou arquivo baixado não vale se divergir daqui.</span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -583,13 +604,22 @@ function turnoDe(h) {
   const m = String(h || '').match(/(\d{1,2})\s*[:h]?\s*(\d{2})?/); if (!m) return 'm';
   const x = +m[1] + (+(m[2] || 0)) / 60; return x < 10 ? 'm' : x < 12 ? 'i' : 't';
 }
+function lerPausa(v) {
+  const m = String(v || '').match(/(\d{1,2})[:h](\d{2})(?::\d{2})?\s*(?:-|–|—|a|às|as|até)\s*(\d{1,2})[:h](\d{2})/i); if (!m) return null;
+  const ini = +m[1] * 60 + +m[2], fim = +m[3] * 60 + +m[4], dur = fim - ini; if (dur <= 0) return null;
+  const f = (x) => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+  return {ini, fim, dur, txt: f(ini) + '–' + f(fim), tipo: dur >= 45 ? 'Almoço' : dur === 10 ? 'Pausa' : `Pausa ${dur}min`};
+}
+const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+function emPausa(p, e, d) { if (!p.pausa || hojeNoMes(e) !== d) return null; const t = agoraMin(); return p.pausa.pausas.find((z) => z.ini <= t && t < z.fim) || null; }
+const chipsPausa = (ps) => ps.map((z) => `<span class="zp${z.tipo === 'Almoço' ? ' alm' : ''}">${z.tipo} <b>${z.txt}</b></span>`).join('');
 async function carregarEquipe() {
   const pega = (n) => aba(n).catch(() => null);
   const [av, es, pa, bh, de] = await Promise.all([pega('Avisos'), pega('Escala'), pega('Pausas'), pega('Banco de horas'), pega('Destaques')]);
   const A = Object.fromEntries((av || []).slice(1).filter((l) => l[0]).map((l) => [semAcento(l[0]), l[1] || '']));
   // pausas por pessoa
   const PZ = {};
-  (pa || []).slice(1).forEach((l) => { if (l[0]) { const p = l.slice(1, 4).filter(Boolean); if (p.length || l[4]) PZ[semAcento(l[0])] = {pausas: p, obs: l[4] || ''}; } });
+  (pa || []).slice(1).forEach((l) => { if (l[0]) { const p = l.slice(1, 4).map(lerPausa).filter(Boolean).sort((a, b) => a.ini - b.ini); if (p.length || l[4]) PZ[semAcento(l[0])] = {pausas: p, obs: l[4] || ''}; } });
   // escala: grade de dias
   if (es && es.length > 1) {
     const cab = es[0], dcol = [];
@@ -642,8 +672,9 @@ function quemNoDia(e, d) {
 }
 function nomeCurto(n) { return String(n).replace(/\s*\(.*\)\s*$/, ''); }
 function cartaoPessoa(x) {
-  const p = x.p, pz = p.pausa && p.pausa.pausas.length ? `<span class="pz">Pausa ${p.pausa.pausas.map(txt).join(' · ')}</span>` : '';
-  return `<li${nomeCurto(p.nome) === PESSOA ? ' class="eu"' : ''}><b>${txt(nomeCurto(p.nome))}</b><span class="fn">${txt(p.funcao)}</span><span class="hr">${txt(x.hor)}</span>${x.td ? '<em class="tag td">Domingo</em>' : ''}${x.fer ? '<em class="tag fer">Feriado</em>' : ''}${pz}</li>`;
+  const p = x.p, pz = p.pausa && p.pausa.pausas.length ? `<span class="pz">${chipsPausa(p.pausa.pausas)}</span>` : '', ag = emPausa(p, EQ.escala, DIA);
+  const cl = [nomeCurto(p.nome) === PESSOA ? 'eu' : '', ag ? 'agora' : ''].filter(Boolean).join(' ');
+  return `<li${cl ? ` class="${cl}"` : ''}>${ag ? `<em class="tag ag">${ag.tipo === 'Almoço' ? 'No almoço' : 'Em pausa'} até ${ag.txt.slice(6)}</em>` : ''}<b>${txt(nomeCurto(p.nome))}</b><span class="fn">${txt(p.funcao)}</span><span class="hr">${txt(x.hor)}</span>${x.td ? '<em class="tag td">Domingo</em>' : ''}${x.fer ? '<em class="tag fer">Feriado</em>' : ''}${pz}</li>`;
 }
 function faixaDias(e) {
   const hoje = hojeNoMes(e), ini = Math.max(1, Math.min(DIA - infoDia(e, DIA).sem, e.ndias - 6));
@@ -657,7 +688,15 @@ function quadroDia(e) {
   const rot = DIA === hoje ? 'Hoje' : hoje && DIA === hoje + 1 ? 'Amanhã' : hoje && DIA === hoje - 1 ? 'Ontem' : '';
   const col = (k, n) => `<div class="col c-${k}"><h4>${n}<span>${g[k].length}</span></h4>${g[k].length ? `<ul>${g[k].map(cartaoPessoa).join('')}</ul>` : '<p class="ng">Ninguém neste turno.</p>'}</div>`;
   return `<div class="quadro"><div class="q-cab"><h3>${rot ? `<span class="rot">${rot}</span>` : ''}${DSEM_L[i.sem]}, ${DIA} de ${MESES[e.mes - 1]}</h3>${i.feriado ? `<em class="tag fer">Feriado · ${txt(i.feriado)}</em>` : ''}</div>
-    <div class="q-grid">${TURNOS.map(([k, n]) => col(k, n)).join('')}<div class="col c-f"><h4>De folga<span>${g.f.length}</span></h4>${g.f.length ? `<ul>${g.f.map((p) => `<li${nomeCurto(p.nome) === PESSOA ? ' class="eu"' : ''}><b>${txt(nomeCurto(p.nome))}</b><span class="fn">${txt(p.funcao)}</span></li>`).join('')}</ul>` : '<p class="ng">Ninguém de folga.</p>'}</div></div></div>`;
+    <div class="q-grid">${TURNOS.map(([k, n]) => col(k, n)).join('')}<div class="col c-f"><h4>De folga<span>${g.f.length}</span></h4>${g.f.length ? `<ul>${g.f.map((p) => `<li${nomeCurto(p.nome) === PESSOA ? ' class="eu"' : ''}><b>${txt(nomeCurto(p.nome))}</b><span class="fn">${txt(p.funcao)}</span></li>`).join('')}</ul>` : '<p class="ng">Ninguém de folga.</p>'}</div></div>${pausasDia(e)}</div>`;
+}
+function pausasDia(e) {
+  const g = quemNoDia(e, DIA), its = [];
+  ['m', 'i', 't'].forEach((k) => g[k].forEach((x) => (x.p.pausa ? x.p.pausa.pausas : []).forEach((z) => its.push({z, p: x.p}))));
+  if (!its.length) return '';
+  its.sort((a, b) => a.z.ini - b.z.ini || a.z.fim - b.z.fim);
+  const hoje = hojeNoMes(e) === DIA, t = agoraMin();
+  return `<div class="pz-dia"><h4>Almoço e pausas do dia <span>em ordem de horário</span></h4><ol>${its.map(({z, p}) => { const st = hoje ? (t >= z.fim ? 'pass' : t >= z.ini ? 'ag' : '') : ''; return `<li class="${st}${nomeCurto(p.nome) === PESSOA ? ' eu' : ''}${z.tipo === 'Almoço' ? ' alm' : ''}"><time>${z.txt}</time><b>${txt(nomeCurto(p.nome))}</b><span>${z.tipo}${st === 'ag' ? ' · agora' : ''}</span></li>`; }).join('')}</ol></div>`;
 }
 function minhaEscala(e) {
   const nomes = e.pessoas.map((p) => nomeCurto(p.nome));
@@ -673,7 +712,7 @@ function minhaEscala(e) {
     if (!c) { cls = 'x'; lab = '—'; } else if (c === 'F') { cls = 'f'; lab = 'Folga'; nf++; } else if (i.feriado) { cls = 'fer'; lab = 'Feriado'; nfer++; } else if (c === 'TD' || i.sem === 0) { cls = 'td'; lab = 'Dom.'; ntd++; }
     cel.push(`<button type="button" data-dia="${d}" class="${cls}${d === DIA ? ' sel' : ''}${d === hoje ? ' hj' : ''}${hoje && d < hoje ? ' pass' : ''}"><b>${d}</b><span>${txt(lab)}</span></button>`);
   }
-  const pz = p.pausa ? `<div class="me-pz"><b>Pausas</b> ${p.pausa.pausas.map(txt).join(' · ') || '—'}${p.pausa.obs ? ' · ' + txt(p.pausa.obs) : ''}</div>` : '';
+  const pz = p.pausa ? `<div class="me-pz"><b>Almoço e pausas</b><div>${chipsPausa(p.pausa.pausas) || '—'}</div>${p.pausa.obs ? `<small>${txt(p.pausa.obs)}</small>` : ''}</div>` : '';
   return `<div class="minha">${sel}<div class="me-info"><b>${txt(nomeCurto(p.nome))}</b><span>${txt(p.funcao)} · ${txt(p.horario)}${p.sabado ? ' · sábado ' + txt(p.sabado) : ''}</span><span class="cont"><i class="f"></i>${nf} folgas${ntd ? ` <i class="td"></i>${ntd} domingos` : ''}${nfer ? ` <i class="fer"></i>${nfer} feriado` : ''}</span></div>${pz}
     <div class="cal"><div class="cal-sem">${DSEM.map((s) => `<span>${s}</span>`).join('')}</div><div class="cal-dias">${cel.join('')}</div></div></div>`;
 }
@@ -733,6 +772,7 @@ function blocoEquipeHome() {
 }
 function rotaSeEquipe() { const h = location.hash.slice(1) || 'inicio'; if (h === 'inicio') { const el = document.querySelector('.home-eq'); if (el) el.outerHTML = blocoEquipeHome(); const sl = $('slot-dest'); if (sl) sl.innerHTML = blocoDestaqueTopo(); return; } if (['escala', 'banco', 'destaques'].includes(h)) { const y = scrollY; rota(true); scrollTo(0, y); } }
 carregarEquipe();
+setInterval(() => { if (location.hash.slice(1) === 'escala' && EQ.escala && hojeNoMes(EQ.escala) === DIA && !document.querySelector('#pessoa:focus')) { const c = $('app').querySelector('.esc-corpo'); if (c) { const y = scrollY; c.innerHTML = corpoEscala(); ligarEscala(); scrollTo(0, y); } } }, 60000);
 
 /* ---------- documentos (versão pública: páginas dentro do portal) ---------- */
 const DOCS = JSON.parse(document.getElementById('docs-dados').textContent);
